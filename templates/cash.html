@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="navbar navbar-dark px-3">
+    <a href="/group/{{ group.id }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i></a>
+    <span class="navbar-brand">🐤 Kewangan: {{ group.name[:20] }}</span>
+    <span></span>
+</nav>
+
+<div class="container main-content py-3">
+    <!-- Balance Summary -->
+    <div class="row g-2 mb-3">
+        <div class="col-4">
+            <div class="stat-card">
+                <div class="number profit">RM{{ '%.0f'|format(total_in) }}</div>
+                <div class="label">Masuk</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="stat-card">
+                <div class="number" style="color:#dc3545;">RM{{ '%.0f'|format(total_out) }}</div>
+                <div class="label">Keluar</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="stat-card">
+                <div class="number {% if balance >= 0 %}profit{% else %}loss{% endif %}">
+                    RM{{ '%.0f'|format(balance) }}
+                </div>
+                <div class="label">Baki</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row g-2 mb-3">
+        <div class="col-6">
+            <button class="btn btn-farm w-100" data-bs-toggle="modal" data-bs-target="#cashInModal">
+                <i class="bi bi-plus-circle"></i> Cash Masuk
+            </button>
+        </div>
+        <div class="col-6">
+            <button class="btn btn-outline-danger w-100" data-bs-toggle="modal" data-bs-target="#cashOutModal">
+                <i class="bi bi-dash-circle"></i> Cash Keluar
+            </button>
+        </div>
+    </div>
+
+    <!-- Ledger Entries -->
+    <h5 class="fw-bold mb-2"><i class="bi bi-journal-text"></i> Lejer Tunai</h5>
+    {% if entries %}
+        {% for e in entries %}
+        <div class="card">
+            <div class="card-body py-2 px-3">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="d-flex align-items-center gap-1">
+                            {% if e.type == 'in' %}
+                            <span class="badge bg-success">MASUK</span>
+                            {% else %}
+                            <span class="badge bg-danger">KELUAR</span>
+                            {% endif %}
+                            <span class="fw-semibold">{{ e.category }}</span>
+                        </div>
+                        <small class="text-muted">
+                            {{ e.description or '' }}
+                            {% if e.batch_name %} · {{ e.batch_name }}{% endif %}
+                        </small>
+                        <br><small class="text-muted" style="font-size: .7rem;">
+                            {{ e.date_incurred or e.created_at[:10] }} · {{ e.recorded_by_name }}
+                        </small>
+                        {% if e.photo_path %}
+                        <br><a href="/static/uploads/{{ e.photo_path }}" target="_blank">
+                            <img src="/static/uploads/{{ e.photo_path }}" style="height: 60px;" class="rounded mt-1">
+                        </a>
+                        {% endif %}
+                    </div>
+                    <div class="text-end">
+                        <span class="fw-bold {% if e.type == 'in' %}profit{% else %}loss{% endif %}">
+                            {% if e.type == 'in' %}+{% else %}-{% endif %}RM{{ '%.2f'|format(e.amount) }}
+                        </span>
+                        <br><small class="text-muted">Baki: RM{{ '%.2f'|format(e.balance_after or 0) }}</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-cash-stack"></i>
+        <p class="fw-semibold mb-0">Belum ada rekod kewangan</p>
+        <small class="text-muted">Rekod semua duit masuk & keluar group</small>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Cash In Modal -->
+<div class="modal fade" id="cashInModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5>💰 Cash Masuk</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="POST" action="/group/{{ group.id }}/cash/add">
+            <input type="hidden" name="type" value="in">
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Kategori</label>
+                    <select name="category" class="form-select">
+                        <option value="Modal">Modal Ahli</option>
+                        <option value="Jualan">Jualan Ayam</option>
+                        <option value="Jualan Lain">Jualan Lain</option>
+                        <option value="Pembiayaan">Pembiayaan / Pinjaman</option>
+                        <option value="Lain">Lain-lain</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Jumlah (RM)</label>
+                    <input type="number" name="amount" class="form-control" step="0.01" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Description</label>
+                    <input type="text" name="description" class="form-control" placeholder="Modal Azman RM5k">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Batch (optional)</label>
+                    <select name="batch_id" class="form-select">
+                        <option value="">Tiada</option>
+                        {% for b in group_batches or [] %}
+                        <option value="{{ b.id }}">{{ b.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tarikh</label>
+                    <input type="date" name="date_incurred" class="form-control" value="{% if today %}{{ today }}{% endif %}">
+                </div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-success w-100">✅ Record Masuk</button></div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Cash Out Modal -->
+<div class="modal fade" id="cashOutModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5>💸 Cash Keluar</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="POST" action="/group/{{ group.id }}/cash/add">
+            <input type="hidden" name="type" value="out">
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Kategori</label>
+                    <select name="category" class="form-select">
+                        <option value="DOC">🐤 Beli DOC</option>
+                        <option value="Feed">🌾 Beli Makanan</option>
+                        <option value="Ubat">💊 Ubat / Vaksin</option>
+                        <option value="Utility">💡 Utility (Air, Elektrik)</option>
+                        <option value="Peralatan">🔧 Peralatan</option>
+                        <option value="Upah">👨‍🌾 Upah Kerja</option>
+                        <option value="Sewa">🏠 Sewa</option>
+                        <option value="Makanan">🍚 Makanan</option>
+                        <option value="Pengangkutan">🚗 Pengangkutan</option>
+                        <option value="Lain">📦 Lain-lain</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Jumlah (RM)</label>
+                    <input type="number" name="amount" class="form-control" step="0.01" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Description</label>
+                    <input type="text" name="description" class="form-control" placeholder="Beli 10 beg feed Starter">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Batch (optional)</label>
+                    <select name="batch_id" class="form-select">
+                        <option value="">Tiada</option>
+                        {% for b in group_batches or [] %}
+                        <option value="{{ b.id }}">{{ b.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tarikh</label>
+                    <input type="date" name="date_incurred" class="form-control" value="{% if today %}{{ today }}{% endif %}">
+                </div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-danger w-100">💸 Record Keluar</button></div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+    <div class="d-flex justify-content-around">
+        <a href="/dashboard"><i class="bi bi-house-door-fill"></i>Home</a>
+        <a href="/group/{{ group.id }}"><i class="bi bi-people-fill"></i>Group</a>
+        <a href="/group/{{ group.id }}/assets"><i class="bi bi-box"></i>Aset</a>
+        <a href="#" class="active"><i class="bi bi-cash-coin"></i>Kewangan</a>
+    </div>
+</div>
+{% endblock %}

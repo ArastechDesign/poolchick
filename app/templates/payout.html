@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="navbar navbar-dark px-3">
+    <a href="/batch/{{ batch.id }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i></a>
+    <span class="navbar-brand">🐤 Payout: {{ batch.name[:25] }}</span>
+    <span></span>
+</nav>
+
+<div class="container main-content py-3">
+    <!-- Summary -->
+    <div class="card border-success">
+        <div class="card-header bg-success text-white"><i class="bi bi-cash-coin"></i> Ringkasan Harvest</div>
+        <div class="card-body">
+            <div class="row g-2 mb-3">
+                <div class="col-4">
+                    <div class="stat-card">
+                        <div class="number profit">RM{{ '%.0f'|format(revenue) }}</div>
+                        <div class="label">Revenue</div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="stat-card">
+                        <div class="number" style="color: #dc3545;">RM{{ '%.0f'|format(total_cost) }}</div>
+                        <div class="label">Kos</div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="stat-card">
+                        <div class="number {% if net_profit >= 0 %}profit{% else %}loss{% endif %}">
+                            {% if net_profit >= 0 %}+{% endif %}RM{{ '%.0f'|format(net_profit) }}
+                        </div>
+                        <div class="label">Untung Bersih</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-0">
+                <small class="text-muted">Berat Jual: {{ batch.harvest_weight_kg or 0 }} kg</small>
+                <small class="text-muted">Harga/kg: RM{{ '%.2f'|format(revenue/(batch.harvest_weight_kg or 1)) }}</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payout Distribution -->
+    <div class="card mt-2">
+        <div class="card-header"><i class="bi bi-pie-chart-fill" style="color: var(--farm-green);"></i> Pembahagian Payout</div>
+        <div class="card-body">
+            {% if payout_items %}
+            <!-- Visual bar -->
+            <div class="mb-3" style="height: 12px; border-radius: 6px; overflow: hidden; display: flex; background: #e9ecef;">
+                {% for item in payout_items %}
+                <div style="width: {{ item.share_pct }}%; background: {% if loop.index0 == 0 %}#2d6a4f{% elif loop.index0 == 1 %}#40916c{% elif loop.index0 == 2 %}#e9c46a{% else %}#f4a261{% endif %};" title="{{ item.name }}: {{ item.share_pct }}%"></div>
+                {% endfor %}
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Ahli</th>
+                            <th class="text-end">Modal</th>
+                            <th class="text-end">Share</th>
+                            <th class="text-end">Untung</th>
+                            <th class="text-end">Pulangan</th>
+                            <th class="text-end">ROI</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in payout_items %}
+                        <tr>
+                            <td class="fw-semibold">{{ item.name }}</td>
+                            <td class="text-end">RM{{ '%.0f'|format(item.invested) }}</td>
+                            <td class="text-end">{{ item.share_pct }}%</td>
+                            <td class="text-end {% if item.profit_share >= 0 %}profit{% else %}loss{% endif %}">
+                                {% if item.profit_share >= 0 %}+{% endif %}RM{{ '%.2f'|format(item.profit_share) }}
+                            </td>
+                            <td class="text-end fw-bold">RM{{ '%.2f'|format(item.total_return) }}</td>
+                            <td class="text-end">
+                                <span class="badge {% if item.roi >= 0 %}bg-success{% else %}bg-danger{% endif %}">
+                                    {% if item.roi >= 0 %}+{% endif %}{{ item.roi }}%
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-light fw-bold">
+                        <tr>
+                            <td>TOTAL</td>
+                            <td class="text-end">RM{{ '%.0f'|format(investments|sum(attribute='amount')) }}</td>
+                            <td class="text-end">100%</td>
+                            <td class="text-end {% if net_profit >= 0 %}profit{% else %}loss{% endif %}">
+                                {% if net_profit >= 0 %}+{% endif %}RM{{ '%.2f'|format(net_profit) }}
+                            </td>
+                            <td class="text-end">RM{{ '%.2f'|format(revenue) }}</td>
+                            <td class="text-end">
+                                <span class="badge {% if net_profit >= 0 %}bg-success{% else %}bg-danger{% endif %}">
+                                    {% set total_invested = investments|sum(attribute='amount') %}
+                                    {% if total_invested > 0 %}{% if net_profit >= 0 %}+{% endif %}{{ '%.1f'|format((net_profit/total_invested)*100) }}%{% else %}0%{% endif %}
+                                </span>
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-piggy-bank"></i>
+                <p class="fw-semibold mb-0">Batch ini tiada pool modal</p>
+                <small class="text-muted">Payout hanya boleh dikira kalau batch ada investment pool</small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Print-friendly / Export -->
+    <div class="row g-2 mt-2">
+        <div class="col-6">
+            <button class="btn btn-farm w-100" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+        </div>
+        <div class="col-6">
+            <a href="/batch/{{ batch.id }}" class="btn btn-outline-farm w-100"><i class="bi bi-arrow-left"></i> Kembali</a>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Navigation -->
+<div class="bottom-nav">
+    <div class="d-flex justify-content-around">
+        <a href="/dashboard"><i class="bi bi-house-door-fill"></i>Home</a>
+        <a href="/group/{{ batch.group_id }}"><i class="bi bi-people-fill"></i>Group</a>
+        <a href="#" onclick="window.print()"><i class="bi bi-printer"></i>Print</a>
+        <a href="/batch/{{ batch.id }}"><i class="bi bi-arrow-left"></i>Back</a>
+    </div>
+</div>
+
+<style media="print">
+    body { font-size: 12px; }
+    .bottom-nav, .navbar { display: none !important; }
+    .main-content { padding-bottom: 0; }
+    .card { box-shadow: none !important; border: 1px solid #ddd; }
+</style>
+{% endblock %}

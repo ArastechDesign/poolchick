@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="navbar navbar-dark px-3">
+    <span class="navbar-brand">🐤 PoolChick</span>
+    <div class="d-flex align-items-center gap-2">
+        <span class="text-white small">{{ session.full_name }}</span>
+        <a href="/logout" class="btn btn-sm btn-outline-light">Logout</a>
+    </div>
+</nav>
+
+<div class="container main-content py-3">
+    <!-- Greeting -->
+    <div class="mb-3">
+        <h4 class="fw-bold">👋 Hai, {{ session.full_name }}!</h4>
+        <p class="text-muted small">{{ pending_tasks|length }} tugasan menunggu</p>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row g-2 mb-4">
+        <div class="col-6">
+            <a href="/group/create" class="btn btn-farm w-100">
+                <i class="bi bi-plus-circle"></i> Group Baru
+            </a>
+        </div>
+        <div class="col-6">
+            <a href="/group/join" class="btn btn-outline-farm w-100">
+                <i class="bi bi-person-plus"></i> Join Group
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-2 mb-4">
+        <div class="col-4">
+            <div class="stat-card p-3">
+                <div class="number">{{ stats.total_groups or 0 }}</div>
+                <div class="label">Group</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="stat-card p-3">
+                <div class="number">RM{{ '%.0f'|format(stats.my_investments or 0) }}</div>
+                <div class="label">Modal</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="stat-card p-3">
+                <div class="number profit">{% if stats.total_profit %}{{ '+RM%.0f'|format(stats.total_profit) }}{% else %}-{% endif %}</div>
+                <div class="label">Untung</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Completed Batches Summary -->
+    {% if completed_batches %}
+    <div class="card">
+        <div class="card-header"><i class="bi bi-check-circle-fill" style="color: var(--farm-green);"></i> Prestasi Batch Saya</div>
+        <div class="card-body">
+            <div style="overflow-x: auto;">
+                <table class="table table-sm table-borderless mb-0 small">
+                    <thead>
+                        <tr style="color: var(--farm-green);">
+                            <th>Batch</th>
+                            <th class="text-end">Revenue</th>
+                            <th class="text-end">Kos</th>
+                            <th class="text-end">Untung</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in completed_batches %}
+                        {% set profit = (b.harvest_revenue or 0) - (b.total_cost or 0) %}
+                        <tr>
+                            <td><a href="/batch/{{ b.id }}" class="text-decoration-none fw-semibold" style="color: var(--farm-green);">{{ b.name[:20] }}{% if b.name|length > 20 %}..{% endif %}</a></td>
+                            <td class="text-end">RM{{ b.harvest_revenue or 0 }}</td>
+                            <td class="text-end">RM{{ b.total_cost or 0 }}</td>
+                            <td class="text-end {% if profit >= 0 %}profit{% else %}loss{% endif %}">
+                                {% if profit >= 0 %}+{% endif %}RM{{ '%.0f'|format(profit) }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Groups -->
+    <h5 class="fw-bold mb-2"><i class="bi bi-people-fill" style="color: var(--farm-green);"></i> Group Saya</h5>
+    {% if groups %}
+        {% for g in groups %}
+        <a href="/group/{{ g.id }}" class="text-decoration-none">
+            <div class="card">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="fw-bold mb-1">🐔 {{ g.name }}</h6>
+                        <small class="text-muted">{{ g.description|truncate(60) or 'Tiada description' }}</small>
+                    </div>
+                    <div>
+                        <span class="badge {% if g.role == 'admin' %}bg-success{% else %}bg-secondary{% endif %}">
+                            {{ g.role }}
+                        </span>
+                        <i class="bi bi-chevron-right ms-2 text-muted"></i>
+                    </div>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-people"></i>
+        <p class="fw-semibold">Belum ada group</p>
+        <small class="text-muted">Buat group baru atau join guna invite code</small>
+    </div>
+    {% endif %}
+
+    <!-- Active Batches -->
+    {% if batches %}
+    <h5 class="fw-bold mb-2 mt-4"><i class="bi bi-egg-fill" style="color: var(--farm-yellow);"></i> Batch Aktif</h5>
+    {% for b in batches %}
+    <a href="/batch/{{ b.id }}" class="text-decoration-none">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <h6 class="fw-bold mb-1">📦 {{ b.name }}</h6>
+                    <span class="badge bg-success">Aktif</span>
+                </div>
+                <small class="text-muted">{{ b.group_name }} · {{ b.doc_count or 0 }} ekor · {{ b.start_date }}</small>
+            </div>
+        </div>
+    </a>
+    {% endfor %}
+    {% endif %}
+
+    <!-- Pending Tasks -->
+    {% if pending_tasks %}
+    <h5 class="fw-bold mb-2 mt-4"><i class="bi bi-list-check" style="color: var(--farm-orange);"></i> Tugasan Saya</h5>
+    {% for t in pending_tasks %}
+    <div class="task-item">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <h6 class="fw-semibold mb-0">{{ t.title }}</h6>
+                <small class="text-muted">{{ t.group_name }}</small>
+                {% if t.due_date %}<br><small class="text-muted">Due: {{ t.due_date }}</small>{% endif %}
+            </div>
+            <button class="btn btn-sm btn-outline-success" onclick="completeTask({{ t.id }})">✅ Siap</button>
+        </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <!-- Activity Stream -->
+    {% if all_activity %}
+    <h5 class="fw-bold mb-2 mt-4"><i class="bi bi-activity" style="color: var(--farm-green);"></i> Aktiviti Terkini</h5>
+    <div class="card">
+        <div class="card-body py-2 px-3">
+            {% for act in all_activity %}
+            <div class="d-flex align-items-center py-2 border-bottom">
+                <div class="me-2">
+                    {% if act.type == 'task' %}
+                    <span class="badge bg-warning text-dark">✅</span>
+                    {% elif act.type == 'feed' %}
+                    <span class="badge bg-success">🌾</span>
+                    {% elif act.type == 'harvest' %}
+                    <span class="badge bg-primary">🚚</span>
+                    {% endif %}
+                </div>
+                <div class="flex-grow-1">
+                    <small>{{ act.msg }}</small>
+                    {% if act.group_name %}
+                    <br><small class="text-muted" style="font-size: .7rem;">{{ act.group_name }}</small>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Bottom Navigation -->
+<div class="bottom-nav">
+    <div class="d-flex justify-content-around">
+        <a href="/dashboard" class="active"><i class="bi bi-house-door-fill"></i>Home</a>
+        <a href="/group/create"><i class="bi bi-plus-circle"></i>Group</a>
+        <a href="/group/join"><i class="bi bi-box-arrow-in-right"></i>Join</a>
+        <a href="/logout"><i class="bi bi-box-arrow-right"></i>Logout</a>
+    </div>
+</div>
+
+<script>
+function completeTask(taskId) {
+    fetch('/task/' + taskId + '/complete', { method: 'POST' })
+    .then(r => r.json())
+    .then(d => { if(d.status === 'ok') location.reload(); });
+}
+</script>
+{% endblock %}

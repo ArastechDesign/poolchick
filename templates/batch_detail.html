@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="navbar navbar-dark px-3">
+    <a href="/group/{{ batch.group_id }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i></a>
+    <span class="navbar-brand">🐤 {{ batch.name }}</span>
+    <span></span>
+</nav>
+
+<div class="container main-content py-3">
+    <!-- Batch Header -->
+    <div class="card">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h5 class="fw-bold mb-0">{{ batch.name }}</h5>
+                <span class="badge {% if batch.status == 'active' %}bg-success{% else %}bg-secondary{% endif %} fs-6">{{ batch.status }}</span>
+            </div>
+            <small class="text-muted">{{ batch.doc_count or 0 }} ekor mula {{ batch.start_date }}</small>
+        </div>
+    </div>
+
+    <!-- KPI Stats -->
+    <div class="row g-2 mb-3">
+        <div class="col-4">
+            <div class="stat-card">
+                <div class="number">{{ current_birds }}</div>
+                <div class="label">Hidup</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="stat-card">
+                <div class="number">{{ total_deaths }}</div>
+                <div class="label">Mati</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="stat-card">
+                <div class="number">{{ fcr }}</div>
+                <div class="label">FCR</div>
+            </div>
+        </div>
+    </div>
+
+    {% if batch.status == 'active' %}
+    <!-- Quick Actions -->
+    <div class="row g-2 mb-3">
+        <div class="col-4">
+            <button class="btn btn-farm w-100 btn-sm" data-bs-toggle="modal" data-bs-target="#feedModal">🌾 Feed</button>
+        </div>
+        <div class="col-4">
+            <button class="btn btn-outline-farm w-100 btn-sm" data-bs-toggle="modal" data-bs-target="#deathModal">💀 Mortality</button>
+        </div>
+        <div class="col-4">
+            <button class="btn btn-outline-farm w-100 btn-sm" data-bs-toggle="modal" data-bs-target="#expenseModal">💰 Expense</button>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Feed Records -->
+    <div class="card">
+        <div class="card-header"><i class="bi bi-graph-up" style="color: var(--farm-green);"></i> Rekod Makanan</div>
+        <div class="card-body">
+            {% if feed %}
+                <div class="small"><strong>Total: {{ total_feed }} kg</strong></div>
+                {% for f in feed[:10] %}
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <div>
+                        <span class="fw-semibold">{{ f.feed_type or 'Feed' }}</span>
+                        <br><small class="text-muted">{{ f.record_date }} · {{ f.recorded_by_name }}</small>
+                    </div>
+                    <div class="text-end">
+                        <span class="fw-bold">{{ f.quantity_kg }} kg</span>
+                        {% if f.cost %}<br><small>RM{{ f.cost }}</small>{% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-graph-up"></i>
+                <p class="fw-semibold mb-0">Belum ada rekod makanan</p>
+                <small class="text-muted">Click button Feed untuk record</small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Mortality Records -->
+    <div class="card">
+        <div class="card-header"><i class="bi bi-heart-pulse" style="color: #dc3545;"></i> Rekod Kematian</div>
+        <div class="card-body">
+            {% if deaths %}
+                <div class="small"><strong>Total: {{ total_deaths }} ekor ({{ '%.1f'|format((total_deaths/batch.doc_count)*100) if batch.doc_count > 0 else 0 }}%)</strong></div>
+                {% for d in deaths[:10] %}
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <div>
+                        <span class="fw-semibold">{{ d.count }} ekor mati</span>
+                        {% if d.cause %}<br><small class="text-muted">{{ d.cause }}</small>{% endif %}
+                    </div>
+                    <div class="text-end">
+                        <small class="text-muted">{{ d.record_date }}</small>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-heart-pulse"></i>
+                <p class="fw-semibold mb-0">Tiada kematian direkod</p>
+                <small class="text-muted">Alhamdulillah! Tapi rekod juga untuk rujukan</small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Expenses -->
+    <div class="card">
+        <div class="card-header"><i class="bi bi-cash-stack" style="color: var(--farm-orange);"></i> Perbelanjaan</div>
+        <div class="card-body">
+            {% if expenses %}
+                {% for e in expenses[:10] %}
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <div>
+                        <span class="fw-semibold">{{ e.category }}</span>
+                        <br><small class="text-muted">{{ e.description or '' }} · {{ e.paid_by_name }}</small>
+                    </div>
+                    <div class="text-end">
+                        <span class="fw-bold">RM{{ e.amount }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-cash-stack"></i>
+                <p class="fw-semibold mb-0">Belum ada perbelanjaan</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Related Tasks -->
+    {% if tasks %}
+    <div class="card">
+        <div class="card-header"><i class="bi bi-list-check" style="color: var(--farm-orange);"></i> Tugasan Batch</div>
+        <div class="card-body">
+            {% for t in tasks %}
+            <div class="task-item">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="fw-semibold mb-0">{{ t.title }}</h6>
+                        <small class="text-muted">{{ t.assignee_name or 'Unassigned' }}</small>
+                    </div>
+                    <span class="badge {% if t.status == 'pending' %}badge-pending{% elif t.status == 'completed' %}badge-done{% else %}badge-approved{% endif %}">{{ t.status }}</span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Harvest Button (only if active) -->
+    {% if batch.status == 'active' %}
+    <button class="btn btn-farm w-100 mt-2" data-bs-toggle="modal" data-bs-target="#harvestModal">
+        <i class="bi bi-truck"></i> Harvest / Tamat Batch
+    </button>
+    {% endif %}
+
+    {% if batch.status == 'completed' %}
+    <!-- Harvest Summary -->
+    <div class="card border-success mt-2">
+        <div class="card-header text-success"><i class="bi bi-check-circle-fill"></i> Ringkasan Harvest</div>
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-4">
+                    <div class="stat-card">
+                        <div class="number">{{ batch.harvest_weight_kg or 0 }} kg</div>
+                        <div class="label">Berat Jual</div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="stat-card">
+                        <div class="number profit">RM{{ batch.harvest_revenue or 0 }}</div>
+                        <div class="label">Revenue</div>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="stat-card">
+                        <div class="number" style="color: #dc3545;">RM{{ batch.total_cost or 0 }}</div>
+                        <div class="label">Kos</div>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-2">
+                <span class="fw-bold">Average RM{{ '%.2f'|format(batch.harvest_revenue/(batch.harvest_weight_kg or 1)) }} / kg</span>
+                {% set net = (batch.harvest_revenue or 0) - (batch.total_cost or 0) %}
+                <span class="fw-bold {% if net >= 0 %}profit{% else %}loss{% endif %}">
+                    {% if net >= 0 %}+{% endif %}RM{{ '%.0f'|format(net) }} Untung Bersih
+                </span>
+            </div>
+        </div>
+        <div class="card-footer bg-white border-top-0 pt-0">
+            <a href="/batch/{{ batch.id }}/payout" class="btn btn-farm w-100">
+                <i class="bi bi-cash-coin"></i> Kira Payout & Pembahagian
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Feed Modal -->
+<div class="modal fade" id="feedModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5>🌾 Record Makanan</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="POST" action="/batch/{{ batch.id }}/feed/add">
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Feed Type</label>
+                    <select name="feed_type" class="form-select">
+                        <option value="Starter A">Starter A (0-14 hari)</option>
+                        <option value="Starter B">Starter B (15-21 hari)</option>
+                        <option value="Finisher A">Finisher A (22-35 hari)</option>
+                        <option value="Custom">Lain-lain</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Kuantiti (kg)</label>
+                    <input type="number" name="quantity_kg" class="form-control" step="0.1" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Kos (RM)</label>
+                    <input type="number" name="cost" class="form-control" step="0.01">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tarikh</label>
+                    <input type="date" name="record_date" class="form-control" value="{{ today }}">
+                </div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-farm w-100">Record</button></div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Death Modal -->
+<div class="modal fade" id="deathModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5>💀 Record Kematian</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="POST" action="/batch/{{ batch.id }}/mortality/add">
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Jumlah Mati</label>
+                    <input type="number" name="count" class="form-control" min="1" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Sebab (optional)</label>
+                    <select name="cause" class="form-select">
+                        <option value="">Tak pasti</option>
+                        <option value="Cannibalism">Cannibalism</option>
+                        <option value="Suhu">Suhu / Stress</option>
+                        <option value="Sakit">Sakit</option>
+                        <option value="Terpijak">Terpijak / Accident</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tarikh</label>
+                    <input type="date" name="record_date" class="form-control" value="{{ today }}">
+                </div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-outline-farm w-100">Record</button></div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Expense Modal -->
+<div class="modal fade" id="expenseModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5>💰 Record Perbelanjaan</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="POST" action="/batch/{{ batch.id }}/expense/add">
+            <div class="modal-body">
+                <input type="hidden" name="group_id" value="{{ batch.group_id }}">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Kategori</label>
+                    <select name="category" class="form-select" required>
+                        <option value="Feed">🌾 Feed</option>
+                        <option value="DOC">🐤 DOC</option>
+                        <option value="Ubat">💊 Ubat</option>
+                        <option value="Utility">💡 Utility</option>
+                        <option value="Upah">👨‍🌾 Upah / Labour</option>
+                        <option value="Peralatan">🔧 Peralatan</option>
+                        <option value="Lain">📦 Lain-lain</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Jumlah (RM)</label>
+                    <input type="number" name="amount" class="form-control" step="0.01" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Description</label>
+                    <input type="text" name="description" class="form-control" placeholder="Beli feed jenis A">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tarikh</label>
+                    <input type="date" name="date_incurred" class="form-control" value="{{ today }}">
+                </div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-outline-farm w-100">Record</button></div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Harvest Modal -->
+<div class="modal fade" id="harvestModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5>🚚 Tamatkan Batch</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <form method="POST" action="/batch/{{ batch.id }}/harvest">
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Berat Jual (kg)</label>
+                    <input type="number" name="weight_kg" class="form-control" step="0.1" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Revenue (RM)</label>
+                    <input type="number" name="revenue" class="form-control" step="0.01" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tarikh Harvest</label>
+                    <input type="date" name="harvest_date" class="form-control" value="{{ today }}">
+                </div>
+                <div class="alert alert-warning py-2"><small>⚠️ Lepas harvest, batch akan di tutup & keuntungan akan dikira</small></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-success w-100">✅ Tamatkan Batch</button></div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Bottom Navigation -->
+<div class="bottom-nav">
+    <div class="d-flex justify-content-around">
+        <a href="/dashboard"><i class="bi bi-house-door-fill"></i>Home</a>
+        <a href="/group/{{ batch.group_id }}"><i class="bi bi-people-fill"></i>Group</a>
+        <a href="#" data-bs-toggle="modal" data-bs-target="#feedModal"><i class="bi bi-graph-up"></i>Feed</a>
+        <a href="#" data-bs-toggle="modal" data-bs-target="#deathModal"><i class="bi bi-heart-pulse"></i>Mortality</a>
+    </div>
+</div>
+{% endblock %}

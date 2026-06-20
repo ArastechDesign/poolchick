@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="navbar navbar-dark px-3">
+    <a href="/dashboard" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i></a>
+    <span class="navbar-brand">🐤 Buat Group Baru</span>
+    <span></span>
+</nav>
+
+<div class="container py-4">
+    <div class="card mx-auto" style="max-width: 500px;">
+        <div class="card-body p-4">
+            {% if error %}
+            <div class="alert alert-danger py-2">{{ error }}</div>
+            {% endif %}
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nama Group</label>
+                    <input type="text" name="name" class="form-control" placeholder="cth: Gerobok Ayam Gombak" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Description</label>
+                    <textarea name="description" class="form-control" rows="2" placeholder="Apa group ni pasal?"></textarea>
+                </div>
+                <button type="submit" class="btn btn-farm w-100">Buat Group</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

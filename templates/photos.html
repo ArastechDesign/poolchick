@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="navbar navbar-dark px-3">
+    <a href="/group/{{ group.id }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i></a>
+    <span class="navbar-brand">🐤 Gambar: {{ group.name[:20] }}</span>
+    <span></span>
+</nav>
+
+<div class="container main-content py-3">
+    <form id="photoUploadForm" class="mb-3" enctype="multipart/form-data">
+        <div class="card">
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">📸 Upload Gambar</label>
+                    <input type="file" name="photo" id="photoInput" class="form-control" accept="image/*" capture="environment" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Caption</label>
+                    <input type="text" name="caption" id="captionInput" class="form-control" placeholder="Apa gambar ni?">
+                </div>
+                <input type="hidden" name="group_id" value="{{ group.id }}">
+                <button type="submit" class="btn btn-farm w-100" id="uploadBtn">
+                    <i class="bi bi-cloud-upload"></i> Upload
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <h5 class="fw-bold mb-2"><i class="bi bi-images" style="color: var(--farm-green);"></i> Galeri</h5>
+    
+    <div id="photoGallery" class="row g-2">
+        {% if photos %}
+            {% for p in photos %}
+            <div class="col-6">
+                <div class="card">
+                    <a href="/static/uploads/{{ p.photo_path }}" target="_blank">
+                        <img src="/static/uploads/{{ p.photo_path }}" class="card-img-top" style="height: 180px; object-fit: cover;">
+                    </a>
+                    <div class="card-body p-2">
+                        {% if p.caption %}
+                        <small class="fw-semibold">{{ p.caption }}</small>
+                        {% endif %}
+                        <br><small class="text-muted" style="font-size: .65rem;">
+                            {{ p.uploaded_by_name }} · {{ p.created_at[:10] if p.created_at else '' }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+        <div class="empty-state col-12">
+            <i class="bi bi-camera"></i>
+            <p class="fw-semibold mb-0">Belum ada gambar</p>
+            <small class="text-muted">Upload gambar ladang, ayam, reban — semua ahli nampak!</small>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+    <div class="d-flex justify-content-around">
+        <a href="/dashboard"><i class="bi bi-house-door-fill"></i>Home</a>
+        <a href="/group/{{ group.id }}"><i class="bi bi-people-fill"></i>Group</a>
+        <a href="#" class="active"><i class="bi bi-camera"></i>Gambar</a>
+        <a href="/group/{{ group.id }}/cash"><i class="bi bi-cash-coin"></i>Kewangan</a>
+    </div>
+</div>
+
+<script>
+document.getElementById('photoUploadForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('uploadBtn');
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Uploading...';
+    
+    const formData = new FormData();
+    formData.append('photo', document.getElementById('photoInput').files[0]);
+    formData.append('caption', document.getElementById('captionInput').value);
+    formData.append('group_id', '{{ group.id }}');
+    
+    try {
+        const resp = await fetch('/upload', { method: 'POST', body: formData });
+        const data = await resp.json();
+        if (data.status === 'ok') {
+            location.reload();
+        } else {
+            alert('Error: ' + (data.error || 'unknown'));
+        }
+    } catch(err) {
+        alert('Upload failed: ' + err.message);
+    }
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-cloud-upload"></i> Upload';
+});
+</script>
+{% endblock %}

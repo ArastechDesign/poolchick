@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PoolChick 🐤</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        :root {
+            --farm-green: #2d6a4f;
+            --farm-green-light: #40916c;
+            --farm-yellow: #e9c46a;
+            --farm-orange: #f4a261;
+            --farm-brown: #7f4f24;
+        }
+        body { background: #f8faf7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        .navbar { background: linear-gradient(135deg, var(--farm-green), var(--farm-green-light)) !important; }
+        .navbar-brand { font-weight: 800; font-size: 1.4rem; }
+        .card { border: none; border-radius: 16px; box-shadow: 0 2px 12px rgba(0,0,0,.06); margin-bottom: 1rem; }
+        .card-header { background: transparent; border-bottom: 1px solid rgba(0,0,0,.06); font-weight: 700; padding: 1rem 1.25rem; }
+        .card-body { padding: 1.25rem; }
+        .btn-farm { background: var(--farm-green); color: white; border: none; border-radius: 12px; padding: .6rem 1.5rem; font-weight: 600; }
+        .btn-farm:hover { background: var(--farm-green-light); color: white; }
+        .btn-outline-farm { border: 2px solid var(--farm-green); color: var(--farm-green); border-radius: 12px; font-weight: 600; }
+        .btn-outline-farm:hover { background: var(--farm-green); color: white; }
+        .stat-card { text-align: center; padding: 1.2rem; background: white; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+        .stat-card .number { font-size: 2rem; font-weight: 800; color: var(--farm-green); }
+        .stat-card .label { font-size: .8rem; color: #6c757d; text-transform: uppercase; letter-spacing: .5px; }
+        .badge-pending { background: #fff3cd; color: #856404; }
+        .badge-done { background: #d4edda; color: #155724; }
+        .badge-approved { background: #cce5ff; color: #004085; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--farm-green-light); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; }
+        .task-item { border-left: 4px solid var(--farm-yellow); padding-left: .75rem; margin-bottom: .75rem; }
+        .task-item.done { border-left-color: var(--farm-green); opacity: .7; }
+        .task-item.approved { border-left-color: #0d6efd; }
+        .invite-box { background: #e9f5ef; border: 2px dashed var(--farm-green); border-radius: 12px; padding: 1rem; }
+        .rot-card { background: white; border-radius: 12px; padding: .8rem 1rem; display: flex; align-items: center; gap: .8rem; margin-bottom: .5rem; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid #e9ecef; padding: .5rem 0; z-index: 100; }
+        .bottom-nav a { text-align: center; color: #6c757d; text-decoration: none; font-size: .7rem; }
+        .bottom-nav a i { font-size: 1.3rem; display: block; margin-bottom: 2px; }
+        .bottom-nav a.active { color: var(--farm-green); }
+        .main-content { padding-bottom: 80px; }
+        .form-control, .form-select { border-radius: 12px; border: 2px solid #e9ecef; padding: .7rem 1rem; }
+        .form-control:focus, .form-select:focus { border-color: var(--farm-green); box-shadow: 0 0 0 3px rgba(45,106,79,.15); }
+        .hero-icon { font-size: 3rem; color: var(--farm-green); }
+        .empty-state { text-align: center; padding: 3rem 1rem; color: #adb5bd; }
+        .empty-state i { font-size: 3rem; display: block; margin-bottom: 1rem; }
+        .profit { color: var(--farm-green); font-weight: 700; }
+        .loss { color: #dc3545; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+{% block content %}{% endblock %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// Auto-dismiss alerts
+setTimeout(function(){
+    document.querySelectorAll('.alert').forEach(el => el.remove());
+}, 4000);
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,407 @@
+{% extends "base.html" %}
+{% block content %}
+<nav class="navbar navbar-dark px-3">
+    <a href="/dashboard" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i></a>
+    <span class="navbar-brand">🐤 {{ group.name }}</span>
+    <span></span>
+</nav>
+
+<div class="container main-content py-3">
+    <!-- Group Header -->
+    <div class="card">
+        <div class="card-body">
+            <h5 class="fw-bold">{{ group.name }}</h5>
+            <p class="text-muted small mb-2">{{ group.description }}</p>
+            <div class="d-flex gap-2 flex-wrap">
+                <span class="badge bg-secondary"><i class="bi bi-people"></i> {{ members|length }} ahli</span>
+                {% if membership.role == 'admin' %}
+                <span class="badge bg-success">Admin</span>
+                {% endif %}
+            </div>
+            <!-- Quick Nav -->
+            <div class="row g-1 mt-2">
+                <div class="col-4">
+                    <a href="/group/{{ group.id }}/assets" class="btn btn-sm btn-outline-farm w-100">📦 Aset</a>
+                </div>
+                <div class="col-4">
+                    <a href="/group/{{ group.id }}/cash" class="btn btn-sm btn-outline-farm w-100">💰 Kewangan</a>
+                </div>
+                <div class="col-4">
+                    <a href="/group/{{ group.id }}/photos" class="btn btn-sm btn-outline-farm w-100">📸 Gambar</a>
+                </div>
+            </div>
+            
+            <!-- Invite Code -->
+            {% if membership.role == 'admin' %}
+            <div class="invite-box mt-3">
+                <small class="fw-semibold">📋 Invite Code</small>
+                <div class="d-flex align-items-center gap-2">
+                    <code style="font-size: 1.3rem; letter-spacing: 4px; background: white; padding: .3rem 1rem; border-radius: 8px;">{{ group.invite_code }}</code>
+                    <button class="btn btn-sm btn-outline-farm" onclick="navigator.clipboard.writeText('{{ group.invite_code }}')"><i class="bi bi-clipboard"></i></button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Members -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-people-fill" style="color: var(--farm-green);"></i> Ahli Group</span>
+            <span class="badge bg-secondary">{{ members|length }}</span>
+        </div>
+        <div class="card-body">
+            {% for m in members %}
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="avatar">{{ m.full_name[0] }}</div>
+                    <div>
+                        <span class="fw-semibold">{{ m.full_name }}</span>
+                        {% if m.role == 'admin' %}
+                        <span class="badge bg-success ms-1">Admin</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Today's Rotation -->
+    {% if today_rotations %}
+    <div class="card">
+        <div class="card-header"><i class="bi bi-arrow-repeat" style="color: var(--farm-yellow);"></i> Giliran Hari Ini</div>
+        <div class="card-body">
+            {% for r in today_rotations %}
+            <div class="rot-card">
+                <div class="avatar" style="width: 35px; height: 35px; font-size: .9rem;">{{ r.user_name[0] }}</div>
+                <div class="flex-grow-1">
+                    <span class="fw-semibold">{{ r.user_name }}</span>
+                    <br><small class="text-muted">{{ r.shift_type }}</small>
+                </div>
+                {% if r.user_id == session.user_id %}
+                <span class="badge bg-warning text-dark">Turn saya</span>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Investment Pools -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-piggy-bank-fill" style="color: var(--farm-green);"></i> Pool Modal</span>
+            <button class="btn btn-sm btn-farm" data-bs-toggle="modal" data-bs-target="#poolModal">+ Baru</button>
+        </div>
+        <div class="card-body">
+            {% if pools %}
+                {% for p in pools %}
+                <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                    <div>
+                        <h6 class="fw-semibold mb-0">{{ p.batch_name }}</h6>
+                        <small class="text-muted">{{ p.total_amount or 0 }}/{{ p.target_amount or 0 }}</small>
+                    </div>
+                    <div class="text-end">
+                        <span class="fw-bold" style="color: var(--farm-green);">RM{{ p.total_amount or 0 }}</span>
+                        <br>
+                        <span class="badge {% if p.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">{{ p.status }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-piggy-bank"></i>
+                <p class="fw-semibold mb-0">Belum ada pool modal</p>
+                <small class="text-muted">Buat pool modal untuk track siapa invest berapa</small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Batches -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-egg-fill" style="color: var(--farm-yellow);"></i> Batch Ternakan</span>
+            <button class="btn btn-sm btn-farm" data-bs-toggle="modal" data-bs-target="#batchModal">+ Baru</button>
+        </div>
+        <div class="card-body">
+            {% if batches %}
+                {% for b in batches %}
+                <a href="/batch/{{ b.id }}" class="text-decoration-none">
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                        <div>
+                            <h6 class="fw-semibold mb-0">📦 {{ b.name }}</h6>
+                            <small class="text-muted">{{ b.doc_count or 0 }} ekor · Mula: {{ b.start_date }}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge {% if b.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">{{ b.status }}</span>
+                            <i class="bi bi-chevron-right ms-1 text-muted"></i>
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-egg"></i>
+                <p class="fw-semibold mb-0">Belum ada batch</p>
+                <small class="text-muted">Mula batch baru bila DOC masuk</small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Pending Tasks -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-list-check" style="color: var(--farm-orange);"></i> Tugasan</span>
+            <button class="btn btn-sm btn-farm" data-bs-toggle="modal" data-bs-target="#taskModal">+ Baru</button>
+        </div>
+        <div class="card-body">
+            {% if tasks %}
+                {% for t in tasks %}
+                <div class="task-item">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="fw-semibold mb-0">{{ t.title }}</h6>
+                            <small class="text-muted">{{ t.assignee_name }}</small>
+                            {% if t.due_date %}<br><small class="text-muted">Due: {{ t.due_date }}</small>{% endif %}
+                        </div>
+                        <div class="d-flex gap-1">
+                            {% if t.assignee_id == session.user_id and t.status == 'pending' %}
+                            <button class="btn btn-sm btn-outline-success" onclick="completeTask({{ t.id }})">✅ Siap</button>
+                            {% endif %}
+                            {% if membership.role == 'admin' and t.status == 'completed' %}
+                            <button class="btn btn-sm btn-outline-primary" onclick="approveTask({{ t.id }})">👍 Sahkan</button>
+                            {% endif %}
+                            <span class="badge {% if t.status == 'pending' %}badge-pending{% elif t.status == 'completed' %}badge-done{% else %}badge-approved{% endif %}">
+                                {{ t.status }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-check2-square"></i>
+                <p class="fw-semibold mb-0">Tiada tugasan pending</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Rotation Schedule -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-arrow-repeat" style="color: var(--farm-yellow);"></i> Jadual Giliran</span>
+            <button class="btn btn-sm btn-farm" data-bs-toggle="modal" data-bs-target="#rotModal">+ Baru</button>
+        </div>
+        <div class="card-body">
+            <div class="empty-state">
+                <i class="bi bi-calendar-week"></i>
+                <p class="fw-semibold mb-0">Buat jadual giliran</p>
+                <small class="text-muted">Tetapkan siapa jaga shift apa</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modals -->
+<!-- Pool Modal -->
+<div class="modal fade" id="poolModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header">
+            <h5 class="fw-bold">💰 Pool Modal Baru</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form method="POST" action="/group/{{ group.id }}/pool/create">
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nama Pool / Batch</label>
+                    <input type="text" name="batch_name" class="form-control" placeholder="Pusingan 2 - Ogos 2026" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Description</label>
+                    <textarea name="description" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Target Modal (RM)</label>
+                    <input type="number" name="target_amount" class="form-control" step="0.01" placeholder="50000">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-farm w-100">Buat Pool</button>
+            </div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Batch Modal -->
+<div class="modal fade" id="batchModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header">
+            <h5 class="fw-bold">📦 Batch Baru</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form method="POST" action="/group/{{ group.id }}/batch/create">
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nama Batch</label>
+                    <input type="text" name="name" class="form-control" placeholder="Pusingan 1 - 3000 DOC" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Jumlah DOC</label>
+                    <input type="number" name="doc_count" class="form-control" placeholder="3000">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tarikh Mula</label>
+                    <input type="date" name="start_date" class="form-control" value="{{ today }}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Pool Modal (optional)</label>
+                    <select name="pool_id" class="form-select">
+                        <option value="">Tiada pool</option>
+                        {% for p in pools %}
+                        <option value="{{ p.id }}">{{ p.batch_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-farm w-100">Buat Batch</button>
+            </div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Task Modal -->
+<div class="modal fade" id="taskModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header">
+            <h5 class="fw-bold">✅ Tugasan Baru</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form method="POST" action="/group/{{ group.id }}/task/create">
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tajuk Tugasan</label>
+                    <input type="text" name="title" class="form-control" placeholder="Bagi makan pagi" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Description</label>
+                    <textarea name="description" class="form-control" rows="2" placeholder="Bagi 50kg feed jenis A"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Siapa kena buat</label>
+                    <select name="assignee_id" class="form-select" required>
+                        <option value="">Pilih ahli</option>
+                        {% for m in members %}
+                        <option value="{{ m.id }}">{{ m.full_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Due Date</label>
+                    <input type="date" name="due_date" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Priority</label>
+                    <select name="priority" class="form-select">
+                        <option value="low">Low</option>
+                        <option value="normal" selected>Normal</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Batch (optional)</label>
+                    <select name="batch_id" class="form-select">
+                        <option value="">Tiada batch</option>
+                        {% for b in batches %}
+                        <option value="{{ b.id }}">{{ b.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-farm w-100">Buat Tugasan</button>
+            </div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Rotation Modal -->
+<div class="modal fade" id="rotModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header">
+            <h5 class="fw-bold">🔄 Jadual Giliran Baru</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form method="POST" action="/group/{{ group.id }}/rotation/create">
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Siapa</label>
+                    <select name="user_id" class="form-select" required>
+                        <option value="">Pilih ahli</option>
+                        {% for m in members %}
+                        <option value="{{ m.id }}">{{ m.full_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Shift</label>
+                    <select name="shift_type" class="form-select" required>
+                        <option value="Pagi (6am-2pm)">🌅 Pagi (6am-2pm)</option>
+                        <option value="Petang (2pm-10pm)">☀️ Petang (2pm-10pm)</option>
+                        <option value="Malam (10pm-6am)">🌙 Malam (10pm-6am)</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tarikh Mula</label>
+                    <input type="date" name="start_date" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Tarikh Tamat (optional)</label>
+                    <input type="date" name="end_date" class="form-control">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Batch (optional)</label>
+                    <select name="batch_id" class="form-select">
+                        <option value="">Tiada batch</option>
+                        {% for b in batches %}
+                        <option value="{{ b.id }}">{{ b.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-farm w-100">Buat Jadual</button>
+            </div>
+        </form>
+    </div></div>
+</div>
+
+<!-- Bottom Navigation -->
+<div class="bottom-nav">
+    <div class="d-flex justify-content-around">
+        <a href="/dashboard"><i class="bi bi-house-door-fill"></i>Home</a>
+        <a href="#" class="active"><i class="bi bi-people-fill"></i>Group</a>
+        <a href="#" data-bs-toggle="modal" data-bs-target="#poolModal"><i class="bi bi-piggy-bank"></i>Modal</a>
+        <a href="#" data-bs-toggle="modal" data-bs-target="#taskModal"><i class="bi bi-list-check"></i>Task</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function completeTask(taskId) {
+    fetch('/task/' + taskId + '/complete', { method: 'POST' })
+    .then(r => r.json())
+    .then(d => { if(d.status === 'ok') location.reload(); });
+}
+function approveTask(taskId) {
+    fetch('/task/' + taskId + '/approve', { method: 'POST' })
+    .then(r => r.json())
+    .then(d => { if(d.status === 'ok') location.reload(); });
+}
+</script>
+{% endblock %}
